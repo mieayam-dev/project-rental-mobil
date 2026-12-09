@@ -1,0 +1,17 @@
+/vendor
+/node_modules
+/.git
+/.phpunit.cache
+/tests
+/storage/logs/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/framework/cache/*
+/storage/*.key
+/public/uploads/bukti-pembayaran/*
+.env
+.env.local
+.env.backup
+.env.production
+/.vercel
+.phpunit.result.cache
