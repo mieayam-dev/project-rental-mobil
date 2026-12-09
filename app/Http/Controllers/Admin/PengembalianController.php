@@ -6,11 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\PengembalianMobil;
 use App\Models\TransaksiRental;
 use App\Services\RentalService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use RuntimeException;
 
 class PengembalianController extends Controller
 {
@@ -70,7 +70,7 @@ class PengembalianController extends Controller
 
         try {
             $rentalService->catatPengembalian($validated);
-        } catch (RuntimeException $e) {
+        } catch (DomainException $e) {
             return back()->withInput()->with('error', 'Pengembalian gagal: ' . $e->getMessage());
         }
 

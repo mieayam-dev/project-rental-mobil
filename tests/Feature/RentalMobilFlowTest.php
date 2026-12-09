@@ -378,4 +378,38 @@ class RentalMobilFlowTest extends TestCase
             && $request->url() === 'https://blob.vercel-storage.com/delete'
             && ($request['urls'] ?? []) === [$blobUrl]);
     }
+
+    public function test_duplicate_customer_and_pending_booking_are_blocked(): void
+    {
+        ['mobil' => $mobil, 'pelanggan' => $pelanggan] = $this->seedBasicData();
+
+        // Case-insensitive duplicate kode_pelanggan and duplicate no_telepon are rejected
+        $this->post('/daftar', [
+            'kode_pelanggan' => 'plg001',
+            'nama_pelanggan' => 'Duplikat',
+            'no_telepon' => '081234567890',
+            'alamat' => 'Jakarta',
+            'no_ktp' => '3171010101019999',
+        ])->assertSessionHasErrors(['kode_pelanggan', 'no_telepon']);
+
+        // Customer cannot create duplicate Menunggu Konfirmasi booking for the same car
+        $this->actingAs($pelanggan, 'pelanggan');
+        $payload = [
+            'id_mobil' => $mobil->id_mobil,
+            'tanggal_rental' => now()->toDateString(),
+            'tanggal_kembali' => now()->addDay()->toDateString(),
+            'lama_rental' => 1,
+            'metode_pembayaran' => 'Transfer Bank BCA',
+            'layanan_pengambilan' => 'Ambil di Showroom',
+        ];
+
+        $this->post('/sewa', $payload)->assertRedirect();
+        $this->assertDatabaseCount('transaksi_rental', 1);
+
+        $this->post('/sewa', $payload)
+            ->assertRedirect(route('pelanggan.mobil'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('transaksi_rental', 1);
+    }
 }

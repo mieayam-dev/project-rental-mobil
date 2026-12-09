@@ -6,8 +6,8 @@ use App\Models\Mobil;
 use App\Models\Pelanggan;
 use App\Models\PengembalianMobil;
 use App\Models\TransaksiRental;
+use DomainException;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 class RentalService
 {
@@ -24,7 +24,17 @@ class RentalService
                 ->first();
 
             if (! $mobil || ! $mobil->isTersedia()) {
-                throw new RuntimeException('Mobil sudah disewa atau tidak tersedia.');
+                throw new DomainException('Mobil sudah disewa atau tidak tersedia.');
+            }
+
+            $sudahMengajukan = TransaksiRental::query()
+                ->where('id_mobil', $mobil->id_mobil)
+                ->where('id_pelanggan', $pelanggan->id_pelanggan)
+                ->where('status', 'Menunggu Konfirmasi')
+                ->exists();
+
+            if ($sudahMengajukan) {
+                throw new DomainException('Anda sudah memiliki pengajuan sewa yang menunggu konfirmasi untuk mobil ini. Cek halaman Riwayat.');
             }
 
             $lama = max(1, (int) $data['lama_rental']);
@@ -57,7 +67,7 @@ class RentalService
                 ->firstOrFail();
 
             if ($locked->status !== 'Menunggu Konfirmasi') {
-                throw new RuntimeException("Transaksi ini sudah diproses sebelumnya (status: {$locked->status}).");
+                throw new DomainException("Transaksi ini sudah diproses sebelumnya (status: {$locked->status}).");
             }
 
             if ($aksi === 'setujui') {
@@ -67,11 +77,11 @@ class RentalService
                     ->first();
 
                 if (! $mobil) {
-                    throw new RuntimeException('Data mobil tidak ditemukan.');
+                    throw new DomainException('Data mobil tidak ditemukan.');
                 }
 
                 if (! $mobil->isTersedia()) {
-                    throw new RuntimeException("Mobil {$mobil->nama_mobil} sedang disewa oleh transaksi lain.");
+                    throw new DomainException("Mobil {$mobil->nama_mobil} sedang disewa oleh transaksi lain.");
                 }
 
                 $locked->update(['status' => 'Berjalan']);
@@ -86,7 +96,7 @@ class RentalService
                 return;
             }
 
-            throw new RuntimeException('Aksi konfirmasi tidak valid.');
+            throw new DomainException('Aksi konfirmasi tidak valid.');
         });
     }
 
@@ -99,7 +109,7 @@ class RentalService
                 ->first();
 
             if (! $mobil || ! $mobil->isTersedia()) {
-                throw new RuntimeException('Mobil sudah disewa atau tidak tersedia.');
+                throw new DomainException('Mobil sudah disewa atau tidak tersedia.');
             }
 
             $lama = max(1, (int) $data['lama_rental']);
@@ -148,11 +158,11 @@ class RentalService
                         ->first();
 
                     if (! $mobilBaru) {
-                        throw new RuntimeException('Mobil baru tidak ditemukan.');
+                        throw new DomainException('Mobil baru tidak ditemukan.');
                     }
 
                     if (! $mobilBaru->isTersedia()) {
-                        throw new RuntimeException('Mobil baru sedang disewa.');
+                        throw new DomainException('Mobil baru sedang disewa.');
                     }
 
                     $mobilBaru->update(['status' => 'Disewa']);
@@ -169,7 +179,7 @@ class RentalService
                         ->first();
 
                     if (! $mobilCur || ! $mobilCur->isTersedia()) {
-                        throw new RuntimeException('Mobil sedang disewa oleh transaksi lain.');
+                        throw new DomainException('Mobil sedang disewa oleh transaksi lain.');
                     }
 
                     $mobilCur->update(['status' => 'Disewa']);
@@ -205,7 +215,7 @@ class RentalService
                 ->firstOrFail();
 
             if ($locked->pengembalian()->exists()) {
-                throw new RuntimeException('Transaksi tidak dapat dihapus karena sudah memiliki catatan pengembalian. Hapus catatan pengembalian terlebih dahulu.');
+                throw new DomainException('Transaksi tidak dapat dihapus karena sudah memiliki catatan pengembalian. Hapus catatan pengembalian terlebih dahulu.');
             }
 
             $idMobil = (int) $locked->id_mobil;
@@ -233,11 +243,11 @@ class RentalService
                 ->first();
 
             if (! $rental || $rental->status !== 'Berjalan') {
-                throw new RuntimeException('Transaksi tidak ditemukan atau sudah selesai.');
+                throw new DomainException('Transaksi tidak ditemukan atau sudah selesai.');
             }
 
             if (PengembalianMobil::query()->where('id_rental', $rental->id_rental)->exists()) {
-                throw new RuntimeException('Pengembalian untuk transaksi ini sudah tercatat.');
+                throw new DomainException('Pengembalian untuk transaksi ini sudah tercatat.');
             }
 
             $pengembalian = PengembalianMobil::create([
@@ -258,7 +268,7 @@ class RentalService
     private function generateKodeRental(): string
     {
         do {
-            $kode = 'RNT' . now()->format('ymdHis') . random_int(10, 99);
+            $kode = 'RNT' . now()->format('ymdHis') . random_int(1000, 9999);
         } while (TransaksiRental::query()->where('kode_rental', $kode)->exists());
 
         return $kode;

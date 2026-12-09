@@ -7,12 +7,12 @@ use App\Models\Mobil;
 use App\Models\Pelanggan;
 use App\Models\TransaksiRental;
 use App\Services\RentalService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use RuntimeException;
 
 class TransaksiController extends Controller
 {
@@ -84,6 +84,10 @@ class TransaksiController extends Controller
         $metodeKeys = array_keys(config('rental.metode_pembayaran', []));
         $layananList = config('rental.layanan_pengambilan', []);
 
+        $request->merge([
+            'kode_rental' => strtoupper(trim((string) $request->input('kode_rental'))),
+        ]);
+
         $validated = $request->validate([
             'kode_rental' => ['required', 'string', 'max:30', 'unique:transaksi_rental,kode_rental'],
             'id_mobil' => ['required', 'integer', 'exists:mobil,id_mobil'],
@@ -102,7 +106,7 @@ class TransaksiController extends Controller
 
         try {
             $rentalService->buatTransaksiAdmin($validated);
-        } catch (RuntimeException $e) {
+        } catch (DomainException $e) {
             return back()->withInput()->with('error', 'Transaksi gagal: ' . $e->getMessage());
         }
 
@@ -142,6 +146,10 @@ class TransaksiController extends Controller
         $layananList = config('rental.layanan_pengambilan', []);
         $statusList = config('rental.status_transaksi', []);
 
+        $request->merge([
+            'kode_rental' => strtoupper(trim((string) $request->input('kode_rental'))),
+        ]);
+
         $validated = $request->validate([
             'kode_rental' => ['required', 'string', 'max:30', Rule::unique('transaksi_rental', 'kode_rental')->ignore($transaksi->id_rental, 'id_rental')],
             'id_mobil' => ['required', 'integer', 'exists:mobil,id_mobil'],
@@ -158,7 +166,7 @@ class TransaksiController extends Controller
 
         try {
             $rentalService->perbaruiTransaksiAdmin($transaksi, $validated);
-        } catch (RuntimeException $e) {
+        } catch (DomainException $e) {
             return back()->withInput()->with('error', 'Update gagal: ' . $e->getMessage());
         }
 
@@ -175,7 +183,7 @@ class TransaksiController extends Controller
 
         try {
             $rentalService->konfirmasiTransaksi($transaksi, $validated['aksi']);
-        } catch (RuntimeException $e) {
+        } catch (DomainException $e) {
             return redirect()
                 ->route('admin.transaksi.index')
                 ->with('error', $e->getMessage());
@@ -196,7 +204,7 @@ class TransaksiController extends Controller
     {
         try {
             $rentalService->hapusTransaksiAdmin($transaksi);
-        } catch (RuntimeException $e) {
+        } catch (DomainException $e) {
             return redirect()
                 ->route('admin.transaksi.index')
                 ->with('error', $e->getMessage());

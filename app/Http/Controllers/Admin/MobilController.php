@@ -32,6 +32,11 @@ class MobilController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'kode_mobil' => strtoupper(trim((string) $request->input('kode_mobil'))),
+            'no_plat' => strtoupper(preg_replace('/\s+/', ' ', trim((string) $request->input('no_plat'))) ?? ''),
+        ]);
+
         $validated = $request->validate([
             'kode_mobil' => ['required', 'string', 'max:20', 'unique:mobil,kode_mobil'],
             'nama_mobil' => ['required', 'string', 'max:100'],
@@ -70,6 +75,11 @@ class MobilController extends Controller
 
     public function update(Request $request, Mobil $mobil): RedirectResponse
     {
+        $request->merge([
+            'kode_mobil' => strtoupper(trim((string) $request->input('kode_mobil'))),
+            'no_plat' => strtoupper(preg_replace('/\s+/', ' ', trim((string) $request->input('no_plat'))) ?? ''),
+        ]);
+
         $validated = $request->validate([
             'kode_mobil' => ['required', 'string', 'max:20', Rule::unique('mobil', 'kode_mobil')->ignore($mobil->id_mobil, 'id_mobil')],
             'nama_mobil' => ['required', 'string', 'max:100'],

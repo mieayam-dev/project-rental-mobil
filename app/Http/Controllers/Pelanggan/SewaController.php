@@ -8,13 +8,16 @@ use App\Models\Pelanggan;
 use App\Models\TransaksiRental;
 use App\Services\BuktiStorageService;
 use App\Services\RentalService;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
+use Throwable;
 
 class SewaController extends Controller
 {
@@ -100,7 +103,7 @@ class SewaController extends Controller
 
         try {
             $transaksi = $rentalService->ajukanSewaPelanggan($pelanggan, $validated);
-        } catch (RuntimeException $e) {
+        } catch (DomainException $e) {
             if ($storedPath) {
                 $buktiStorage->delete($storedPath);
             }
@@ -108,6 +111,20 @@ class SewaController extends Controller
             return redirect()
                 ->route('pelanggan.mobil')
                 ->with('error', $e->getMessage());
+        } catch (Throwable $e) {
+            if ($storedPath) {
+                $buktiStorage->delete($storedPath);
+            }
+
+            Log::error('Gagal menyimpan pengajuan sewa pelanggan', [
+                'id_mobil' => $validated['id_mobil'] ?? null,
+                'id_pelanggan' => $pelanggan->id_pelanggan,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()
+                ->withInput()
+                ->with('error', 'Terjadi kendala saat memproses pengajuan sewa. Silakan coba lagi beberapa saat.');
         }
 
         $message = $storedPath

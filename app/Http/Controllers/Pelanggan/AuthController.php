@@ -50,14 +50,21 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        $request->merge([
+            'kode_pelanggan' => strtoupper(trim((string) $request->input('kode_pelanggan'))),
+            'no_telepon' => trim((string) $request->input('no_telepon')),
+            'no_ktp' => trim((string) $request->input('no_ktp')),
+        ]);
+
         $validated = $request->validate([
             'kode_pelanggan' => ['required', 'string', 'max:20', 'unique:pelanggan,kode_pelanggan'],
             'nama_pelanggan' => ['required', 'string', 'max:100'],
-            'no_telepon' => ['required', 'string', 'max:25'],
+            'no_telepon' => ['required', 'string', 'max:25', 'unique:pelanggan,no_telepon'],
             'alamat' => ['required', 'string'],
             'no_ktp' => ['required', 'string', 'max:30', 'unique:pelanggan,no_ktp'],
         ], [
             'kode_pelanggan.unique' => 'Kode pelanggan sudah terdaftar.',
+            'no_telepon.unique' => 'Nomor telepon sudah terdaftar.',
             'no_ktp.unique' => 'Nomor KTP sudah terdaftar.',
         ]);
 
