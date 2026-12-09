@@ -55,18 +55,3 @@ Repositori ini merupakan implementasi aplikasi web yang terhubung dengan dokumen
 5. Buka di browser:
    - Portal Pelanggan: `http://127.0.0.1:8000`
    - Panel Admin: `http://127.0.0.1:8000/admin/login`
-
-## Pengujian Otomatis
-
-```powershell
-php artisan test
-```
-
-## Keamanan Repositori
-
-Berkas dan folder sensitif maupun artefak runtime lokal dikecualikan melalui `.gitignore` agar tidak ikut terunggah ke GitHub, antara lain:
-- Seluruh berkas lingkungan (`.env`, `.env.local`, `.env.production`)
-- Konfigurasi deployment lokal (`.vercel/`)
-- Dependensi pihak ketiga (`vendor/`, `node_modules/`)
-- Berkas unggahan pengguna lokal (`public/uploads/`)
-- Log, sesi, cache lokal, dan berkas database lokal (`storage/logs/`, `*.sql`, `*.sqlite`, `*.key`)
