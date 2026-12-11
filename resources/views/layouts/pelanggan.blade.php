@@ -15,6 +15,7 @@
 
 @php
     $pelangganUser = auth('pelanggan')->user();
+    $tentangUrl = request()->routeIs('pelanggan.beranda') ? '#keunggulan' : route('pelanggan.beranda') . '#keunggulan';
 @endphp
 
 <header class="site-nav">
@@ -26,7 +27,7 @@
             @if ($pelangganUser)
                 <a href="{{ route('pelanggan.riwayat') }}" class="{{ request()->routeIs('pelanggan.riwayat', 'pelanggan.konfirmasi') ? 'active' : '' }}">Riwayat</a>
             @endif
-            <a href="{{ route('pelanggan.beranda') }}#keunggulan">Tentang Kami</a>
+            <a href="{{ $tentangUrl }}">Tentang Kami</a>
         </nav>
         <div class="nav-right">
             @if ($pelangganUser)
@@ -75,7 +76,7 @@
             <span>Masuk</span>
         </a>
     @endif
-    <a href="{{ route('pelanggan.beranda') }}#keunggulan">
+    <a href="{{ $tentangUrl }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
         <span>Tentang</span>
     </a>

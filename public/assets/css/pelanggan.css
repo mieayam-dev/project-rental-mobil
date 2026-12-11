@@ -2583,7 +2583,7 @@ body > main:not(.stack-stage) {
 
 .stack-slot {
     position: relative;
-    z-index: var(--stack-index, 1);
+    scroll-margin-top: var(--stack-nav-height, 83px);
 }
 
 .stack-sheet {
@@ -2608,91 +2608,95 @@ body > main:not(.stack-stage) {
     background: var(--bg-soft);
 }
 
-.topstack-scroll-inner {
-    width: 100%;
-    will-change: transform;
-    backface-visibility: hidden;
-}
-
-.stack-dimmer {
-    display: none;
-}
-
-.car-card.card-filter-drop {
-    animation: itemDrop 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@media (min-width: 901px) and (min-height: 681px) {
-    html.is-topstack {
-        scroll-behavior: auto;
+@media (min-width: 901px) and (min-height: 681px) and (prefers-reduced-motion: no-preference) {
+    .stack-stage {
+        --stack-nav-height: 83px;
     }
 
-    html.is-topstack .topstack-viewport {
+    .stack-slot {
+        isolation: isolate;
+    }
+
+    .stack-slot:not(:last-child) {
         position: sticky;
-        top: 82px;
-        height: calc(100svh - 82px);
-        width: 100%;
-        overflow: hidden;
-        background: var(--bg);
-        contain: layout style paint;
+        top: min(var(--stack-nav-height), calc(100svh - var(--section-height, 100svh)));
     }
 
-    html.is-topstack .topstack-slide {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        z-index: var(--stack-index, 1);
-        transform: translate3d(0, 100%, 0);
-        will-change: transform;
-        backface-visibility: hidden;
-        contain: layout style paint;
-    }
-
-    html.is-topstack .topstack-slide[data-slide-index="0"] {
-        transform: none;
-        will-change: auto;
-    }
-
-    html.is-topstack .topstack-slide:not([data-slide-index="0"]) {
+    .stack-slot:not(:first-child) {
         box-shadow: 0 -8px 20px rgba(24, 24, 24, 0.06);
-        border-top: 1px solid rgba(36, 36, 36, 0.08);
     }
 
-    html.is-topstack .topstack-slide .stack-sheet {
-        width: 100%;
-        height: 100%;
-        padding-top: 48px;
-        padding-bottom: 48px;
+    .stack-sheet {
+        min-height: calc(100svh - var(--stack-nav-height));
+        padding-block: 48px;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        will-change: transform;
-        backface-visibility: hidden;
     }
 
-    html.is-topstack .topstack-slide .stack-dimmer {
-        display: block;
-        position: absolute;
-        inset: 0;
-        background: #1a1815;
-        opacity: 0;
-        pointer-events: none;
-        z-index: 6;
-        will-change: opacity;
+    .stack-slot--catalog .stack-sheet {
+        padding-block: 52px;
     }
 
-    html.is-topstack .stack-slot--catalog .stack-sheet {
-        justify-content: flex-start;
-        padding-top: 52px;
-        padding-bottom: 52px;
-        overflow: hidden;
-    }
+    @supports (animation-timeline: view()) and (timeline-scope: --booking) {
+        .stack-stage {
+            timeline-scope: --booking, --catalog, --about;
+        }
 
-    html.is-topstack .stack-slot--about .stack-sheet {
-        justify-content: center;
+        .stack-slot {
+            view-timeline-inset: var(--stack-nav-height) 0px;
+        }
+
+        .stack-slot--hero { --cover-timeline: --booking; }
+        .stack-slot--booking {
+            view-timeline-name: --booking;
+            --cover-timeline: --catalog;
+        }
+        .stack-slot--catalog {
+            view-timeline-name: --catalog;
+            --cover-timeline: --about;
+        }
+        .stack-slot--about { view-timeline-name: --about; }
+
+        .stack-slot:not(:last-child) .stack-sheet {
+            animation: stackRecede linear both;
+            animation-timeline: var(--cover-timeline);
+            animation-range: entry 0% entry 100%;
+        }
+
+        .stack-slot:not(:last-child) .stack-sheet::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: #1a1815;
+            pointer-events: none;
+            z-index: 6;
+            animation: stackShade linear both;
+            animation-timeline: var(--cover-timeline);
+            animation-range: entry 0% entry 100%;
+        }
+
+        .booking-car-stage {
+            animation: bookingPull linear both;
+            animation-timeline: --booking;
+            animation-range: entry 0% entry 100%;
+        }
     }
+}
+
+@keyframes stackRecede {
+    from { transform: none; }
+    to { transform: translateY(-18px) scale(0.98); }
+}
+
+@keyframes stackShade {
+    from { opacity: 0; }
+    to { opacity: 0.14; }
+}
+
+@keyframes bookingPull {
+    from { transform: translateY(-64px) scale(0.94); }
+    to { transform: none; }
 }
 
 /* =========================
@@ -2752,16 +2756,6 @@ html.js-reveal [data-reveal].is-inview {
     }
 }
 
-html.is-topstack [data-pull-car] .booking-circle {
-    will-change: transform;
-    backface-visibility: hidden;
-}
-
-html.is-topstack [data-pull-car] .booking-car-stage {
-    will-change: transform;
-    backface-visibility: hidden;
-}
-
 @media (max-width: 900px), (max-height: 680px) {
     .stack-stage {
         background: var(--bg);
@@ -2778,9 +2772,12 @@ html.is-topstack [data-pull-car] .booking-car-stage {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
     .site-nav,
-    .hero-car-img,
-    .car-card.card-filter-drop {
+    .hero-car-img {
         animation: none !important;
     }
 
