@@ -148,33 +148,6 @@
         </section>
     </div>
 
-    <div class="stack-slot stack-slot--cabin">
-        <section class="section stack-sheet cabin-section" aria-labelledby="cabin-title">
-            <div class="container cabin-layout">
-                <div class="cabin-copy" data-reveal>
-                    <h2 id="cabin-title">Kalau kursinya dilipat, seluas apa bagasinya?</h2>
-                    <p>Lihat perubahan ruang bagasi saat sandaran kursi belakang dilipat.</p>
-                </div>
-                <figure class="cabin-compare" id="cabin-compare">
-                    <div class="cabin-images">
-                        <div class="cabin-frame cabin-before">
-                            <img src="{{ asset('assets/kabin/kursi-tegak.webp') }}" alt="Bagasi dengan sandaran kursi belakang tegak." width="1254" height="627" loading="lazy" decoding="async">
-                            <span aria-hidden="true">Sebelum</span>
-                        </div>
-                        <div class="cabin-frame cabin-after">
-                            <img src="{{ asset('assets/kabin/kursi-terlipat.webp') }}" alt="Sandaran kursi terlipat ke depan dan lantai bagasi memanjang." width="1254" height="627" loading="lazy" decoding="async">
-                            <span aria-hidden="true">Sesudah</span>
-                        </div>
-                        <span class="cabin-divider" aria-hidden="true"></span>
-                        <input id="cabin-slider" class="cabin-slider" type="range" min="0" max="100" value="50"
-                               aria-label="Bandingkan kursi belakang tegak dan terlipat" aria-describedby="cabin-caption" hidden>
-                    </div>
-                    <figcaption id="cabin-caption"><span class="cabin-hint">Geser untuk membandingkan. </span>Ilustrasi konfigurasi kabin.</figcaption>
-                </figure>
-            </div>
-        </section>
-    </div>
-
     {{-- Tentang Kami / Keunggulan Kami --}}
     <div id="keunggulan" class="stack-slot stack-slot--about">
         <section class="section stack-sheet stack-sheet--cream">
@@ -307,17 +280,6 @@
             });
         });
     }
-
-    var compare = document.getElementById('cabin-compare');
-    var slider = document.getElementById('cabin-slider');
-    function updateComparison() {
-        compare.style.setProperty('--split', slider.value + '%');
-        slider.setAttribute('aria-valuetext', slider.value + '% kursi tegak, ' + (100 - slider.value) + '% kursi terlipat');
-    }
-    updateComparison();
-    slider.addEventListener('input', updateComparison);
-    compare.classList.add('is-interactive');
-    slider.hidden = false;
 
     if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         var reveals = new IntersectionObserver(function (entries) {
