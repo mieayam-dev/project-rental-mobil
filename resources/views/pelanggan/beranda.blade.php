@@ -8,6 +8,7 @@
         {{-- Slide 1: Hero --}}
         <div class="stack-slot topstack-slide" data-slide-index="0" style="--stack-index: 1;">
             <section class="hero-wrap stack-sheet stack-sheet--hero">
+                <div class="stack-dimmer" aria-hidden="true"></div>
                 <div class="hero-blob" aria-hidden="true"></div>
                 <div class="hero-inner">
                     <div class="hero-copy">
@@ -27,6 +28,7 @@
         {{-- Slide 2: Sewa Mobil Sekarang (Quick Booking) --}}
         <div class="stack-slot topstack-slide" data-slide-index="1" style="--stack-index: 2;">
             <section class="section stack-sheet stack-sheet--soft">
+                <div class="stack-dimmer" aria-hidden="true"></div>
                 <div class="container">
                     <div class="booking-grid">
                         <div class="booking-visual" data-pull-car>
@@ -78,6 +80,7 @@
         {{-- Slide 3: Pilih Mobil Terbaik (Daftar Mobil + Filter Kategori) --}}
         <div class="stack-slot topstack-slide stack-slot--catalog" data-slide-index="2" style="--stack-index: 3;">
             <section class="section stack-sheet stack-sheet--white">
+                <div class="stack-dimmer" aria-hidden="true"></div>
                 <div class="topstack-scroll-inner" id="catalogScrollInner">
                     <div class="container">
                         <div class="section-title-center">
@@ -239,29 +242,49 @@
         select.addEventListener('change', updatePreview);
     }
 
-    // 2. Top-Down Sticky Stacking Engine (each slide drops smoothly FROM THE TOP)
+    // 2. High-FPS Sticky Stacking Engine (direct GPU transform/opacity, zero per-frame reflow or CSS-var recalc)
     var runway = document.getElementById('topstackRunway');
     var viewport = document.getElementById('topstackViewport');
     var slides = Array.prototype.slice.call(document.querySelectorAll('.topstack-slide'));
+    var sheets = slides.map(function (sl) { return sl.querySelector('.stack-sheet'); });
+    var dimmers = slides.map(function (sl) { return sl.querySelector('.stack-dimmer'); });
     var catalogInner = document.getElementById('catalogScrollInner');
     var pullCar = document.querySelector('[data-pull-car]');
+    var pullCircle = pullCar ? pullCar.querySelector('.booking-circle') : null;
+    var pullStage = pullCar ? pullCar.querySelector('.booking-car-stage') : null;
 
     var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var desktopMQ = window.matchMedia && window.matchMedia('(min-width: 901px) and (min-height: 681px)');
 
     var navHeight = 82;
+    var runwayTopDoc = 0;
     var stepPx = 760;
     var extraCatalogPx = 0;
     var metrics = { s1End: 760, s2End: 1520, catEnd: 1520, s3End: 2280 };
 
     var cur = { p1: 0, p2: 0, cat: 0, p3: 0 };
     var tgt = { p1: 0, p2: 0, cat: 0, p3: 0 };
+    var last = { p1: -1, p2: -1, cat: -1, p3: -1 };
     var hasInitialized = false;
     var rafId = null;
+    var lastTime = 0;
 
     function isDesktopStack() {
         if (reducedMotion) return false;
         return desktopMQ ? desktopMQ.matches : (window.innerWidth > 900 && window.innerHeight > 680);
+    }
+
+    function resetInlineStyles() {
+        slides.forEach(function (sl, i) {
+            sl.style.transform = '';
+            sl.style.visibility = '';
+            sl.style.pointerEvents = '';
+            if (sheets[i]) sheets[i].style.transform = '';
+            if (dimmers[i]) dimmers[i].style.opacity = '';
+        });
+        if (catalogInner) catalogInner.style.transform = '';
+        if (pullCircle) pullCircle.style.transform = '';
+        if (pullStage) pullStage.style.transform = '';
     }
 
     function layoutRunway() {
@@ -270,17 +293,7 @@
         if (!isDesktopStack()) {
             document.documentElement.classList.remove('is-topstack');
             runway.style.height = '';
-            slides.forEach(function (sl) {
-                sl.style.removeProperty('--slide-enter');
-                sl.style.removeProperty('--slide-cover');
-                sl.style.pointerEvents = '';
-            });
-            if (catalogInner) {
-                catalogInner.style.transform = '';
-            }
-            if (pullCar) {
-                pullCar.style.setProperty('--pull-progress', '1');
-            }
+            resetInlineStyles();
             return;
         }
 
@@ -300,6 +313,8 @@
         metrics.s3End = metrics.catEnd + stepPx;
 
         runway.style.height = (viewH + metrics.s3End) + 'px';
+        runwayTopDoc = runway.getBoundingClientRect().top + window.scrollY;
+
         computeTargets();
         if (!hasInitialized) {
             hasInitialized = true;
@@ -307,9 +322,11 @@
             cur.p2 = tgt.p2;
             cur.cat = tgt.cat;
             cur.p3 = tgt.p3;
+            last.p1 = last.p2 = last.cat = last.p3 = -1;
             applyState();
-        } else if (!rafId) {
-            rafId = window.requestAnimationFrame(tick);
+        } else {
+            last.p1 = last.p2 = last.cat = last.p3 = -1;
+            startLoop();
         }
     }
 
@@ -318,8 +335,8 @@
     }
 
     function computeTargets() {
-        if (!isDesktopStack() || !runway) return;
-        var scrolled = Math.max(0, -runway.getBoundingClientRect().top + navHeight);
+        if (!isDesktopStack()) return;
+        var scrolled = Math.max(0, window.scrollY - runwayTopDoc + navHeight);
 
         tgt.p1 = clamp01(scrolled / metrics.s1End);
         tgt.p2 = clamp01((scrolled - metrics.s1End) / stepPx);
@@ -329,68 +346,129 @@
         tgt.p3 = clamp01((scrolled - metrics.catEnd) / stepPx);
     }
 
-    function applyState() {
-        if (!slides.length) return;
-
-        // Slide 0 (Hero): stays at 0, recedes as Slide 1 drops from top
-        slides[0].style.setProperty('--slide-enter', '1');
-        slides[0].style.setProperty('--slide-cover', cur.p1.toFixed(4));
-        slides[0].style.pointerEvents = cur.p1 < 0.5 ? 'auto' : 'none';
-
-        // Slide 1 (Sewa Mobil Sekarang): drops from top (-100% -> 0), recedes as Slide 2 drops
-        if (slides[1]) {
-            slides[1].style.setProperty('--slide-enter', cur.p1.toFixed(4));
-            slides[1].style.setProperty('--slide-cover', cur.p2.toFixed(4));
-            slides[1].style.pointerEvents = (cur.p1 >= 0.5 && cur.p2 < 0.5) ? 'auto' : 'none';
+    function updateSlideCover(idx, cover) {
+        var sheet = sheets[idx];
+        var dimmer = dimmers[idx];
+        if (sheet) {
+            if (cover <= 0.0005) {
+                sheet.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            } else {
+                var ty = (-cover * 28).toFixed(2);
+                var sc = (1 - cover * 0.04).toFixed(4);
+                sheet.style.transform = 'translate3d(0, ' + ty + 'px, 0) scale(' + sc + ')';
+            }
         }
-        if (pullCar) {
-            pullCar.style.setProperty('--pull-progress', cur.p1.toFixed(4));
-        }
-
-        // Slide 2 (Pilih Mobil Terbaik): drops from top (-100% -> 0), scrolls internal catalog, recedes as Slide 3 drops
-        if (slides[2]) {
-            slides[2].style.setProperty('--slide-enter', cur.p2.toFixed(4));
-            slides[2].style.setProperty('--slide-cover', cur.p3.toFixed(4));
-            slides[2].style.pointerEvents = (cur.p2 >= 0.5 && cur.p3 < 0.5) ? 'auto' : 'none';
-        }
-        if (catalogInner) {
-            catalogInner.style.transform = 'translate3d(0, ' + (-cur.cat).toFixed(2) + 'px, 0)';
-        }
-
-        // Slide 3 (Tentang Kami): drops from top (-100% -> 0)
-        if (slides[3]) {
-            slides[3].style.setProperty('--slide-enter', cur.p3.toFixed(4));
-            slides[3].style.setProperty('--slide-cover', '0');
-            slides[3].style.pointerEvents = cur.p3 >= 0.5 ? 'auto' : 'none';
+        if (dimmer) {
+            dimmer.style.opacity = cover <= 0.0005 ? '0' : (cover * 0.18).toFixed(3);
         }
     }
 
-    function tick() {
+    function applyState() {
+        if (!slides.length) return;
+
+        var p1Changed = Math.abs(cur.p1 - last.p1) > 0.0002;
+        var p2Changed = Math.abs(cur.p2 - last.p2) > 0.0002;
+        var p3Changed = Math.abs(cur.p3 - last.p3) > 0.0002;
+        var catChanged = Math.abs(cur.cat - last.cat) > 0.15;
+
+        // Slide 0 (Hero): stays pinned, hidden completely once covered by Slide 1
+        if (p1Changed) {
+            var s0Hidden = cur.p1 >= 0.999;
+            slides[0].style.visibility = s0Hidden ? 'hidden' : 'visible';
+            slides[0].style.pointerEvents = cur.p1 < 0.5 ? 'auto' : 'none';
+            if (!s0Hidden) {
+                updateSlideCover(0, cur.p1);
+            }
+        }
+
+        // Slide 1 (Sewa Mobil Sekarang)
+        if (slides[1] && (p1Changed || p2Changed)) {
+            var s1Hidden = cur.p1 <= 0.001 || cur.p2 >= 0.999;
+            slides[1].style.visibility = s1Hidden ? 'hidden' : 'visible';
+            slides[1].style.pointerEvents = (cur.p1 >= 0.5 && cur.p2 < 0.5) ? 'auto' : 'none';
+            if (!s1Hidden) {
+                var s1Y = ((1 - cur.p1) * 100).toFixed(3);
+                slides[1].style.transform = 'translate3d(0, ' + s1Y + '%, 0)';
+                updateSlideCover(1, cur.p2);
+                if (p1Changed) {
+                    if (pullCircle) {
+                        var cy = ((1 - cur.p1) * -48).toFixed(2);
+                        var cs = (0.84 + cur.p1 * 0.16).toFixed(4);
+                        pullCircle.style.transform = 'translate3d(0, ' + cy + 'px, 0) scale(' + cs + ')';
+                    }
+                    if (pullStage) {
+                        var sy = ((1 - cur.p1) * -90).toFixed(2);
+                        var ss = (0.9 + cur.p1 * 0.1).toFixed(4);
+                        pullStage.style.transform = 'translate3d(0, ' + sy + 'px, 0) scale(' + ss + ')';
+                    }
+                }
+            }
+        }
+
+        // Slide 2 (Pilih Mobil Terbaik)
+        if (slides[2] && (p2Changed || p3Changed)) {
+            var s2Hidden = cur.p2 <= 0.001 || cur.p3 >= 0.999;
+            slides[2].style.visibility = s2Hidden ? 'hidden' : 'visible';
+            slides[2].style.pointerEvents = (cur.p2 >= 0.5 && cur.p3 < 0.5) ? 'auto' : 'none';
+            if (!s2Hidden) {
+                var s2Y = ((1 - cur.p2) * 100).toFixed(3);
+                slides[2].style.transform = 'translate3d(0, ' + s2Y + '%, 0)';
+                updateSlideCover(2, cur.p3);
+            }
+        }
+        if (catalogInner && catChanged) {
+            catalogInner.style.transform = 'translate3d(0, ' + (-cur.cat).toFixed(2) + 'px, 0)';
+        }
+
+        // Slide 3 (Tentang Kami)
+        if (slides[3] && p3Changed) {
+            var s3Hidden = cur.p3 <= 0.001;
+            slides[3].style.visibility = s3Hidden ? 'hidden' : 'visible';
+            slides[3].style.pointerEvents = cur.p3 >= 0.5 ? 'auto' : 'none';
+            if (!s3Hidden) {
+                var s3Y = ((1 - cur.p3) * 100).toFixed(3);
+                slides[3].style.transform = 'translate3d(0, ' + s3Y + '%, 0)';
+            }
+        }
+
+        last.p1 = cur.p1;
+        last.p2 = cur.p2;
+        last.p3 = cur.p3;
+        last.cat = cur.cat;
+    }
+
+    function startLoop() {
+        if (!rafId) {
+            lastTime = 0;
+            rafId = window.requestAnimationFrame(tick);
+        }
+    }
+
+    function tick(now) {
         if (!isDesktopStack()) {
             rafId = null;
             return;
         }
 
-        var ease = 0.11;
+        var dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : (1 / 60);
+        lastTime = now;
+
+        // Frame-rate independent exponential smoothing (silky on 60Hz, 120Hz, 144Hz)
+        var slideFactor = 1 - Math.exp(-15 * dt);
+        var catFactor = 1 - Math.exp(-18 * dt);
         var moving = false;
 
-        ['p1', 'p2', 'p3'].forEach(function (k) {
-            var d = tgt[k] - cur[k];
-            if (Math.abs(d) > 0.0005) {
-                cur[k] += d * ease;
-                moving = true;
-            } else {
-                cur[k] = tgt[k];
-            }
-        });
+        var d1 = tgt.p1 - cur.p1;
+        if (Math.abs(d1) > 0.0003) { cur.p1 += d1 * slideFactor; moving = true; } else { cur.p1 = tgt.p1; }
+
+        var d2 = tgt.p2 - cur.p2;
+        if (Math.abs(d2) > 0.0003) { cur.p2 += d2 * slideFactor; moving = true; } else { cur.p2 = tgt.p2; }
+
+        var d3 = tgt.p3 - cur.p3;
+        if (Math.abs(d3) > 0.0003) { cur.p3 += d3 * slideFactor; moving = true; } else { cur.p3 = tgt.p3; }
 
         var dc = tgt.cat - cur.cat;
-        if (Math.abs(dc) > 0.4) {
-            cur.cat += dc * 0.14;
-            moving = true;
-        } else {
-            cur.cat = tgt.cat;
-        }
+        if (Math.abs(dc) > 0.25) { cur.cat += dc * catFactor; moving = true; } else { cur.cat = tgt.cat; }
 
         applyState();
 
@@ -398,20 +476,20 @@
             rafId = window.requestAnimationFrame(tick);
         } else {
             rafId = null;
+            lastTime = 0;
         }
     }
 
     function onScroll() {
         if (!isDesktopStack()) return;
         computeTargets();
-        if (!rafId) rafId = window.requestAnimationFrame(tick);
+        startLoop();
     }
 
     // Smooth anchor jump for "Tentang Kami" (#keunggulan) in desktop topstack mode
     function scrollToTentang(smooth) {
         if (!isDesktopStack() || !runway) return false;
-        var runwayTop = runway.getBoundingClientRect().top + window.scrollY;
-        var targetY = runwayTop - navHeight + metrics.s3End;
+        var targetY = runwayTopDoc - navHeight + metrics.s3End;
         window.scrollTo({ top: targetY, behavior: smooth ? 'smooth' : 'auto' });
         return true;
     }
