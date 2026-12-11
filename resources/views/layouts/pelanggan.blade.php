@@ -42,6 +42,9 @@
             @endif
         </div>
     </div>
+    @if (request()->routeIs('pelanggan.beranda'))
+        <span class="home-scroll-progress" aria-hidden="true"></span>
+    @endif
 </header>
 
 <div class="page-progress" id="pageProgress" aria-hidden="true"></div>

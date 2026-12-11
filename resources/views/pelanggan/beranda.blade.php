@@ -35,7 +35,7 @@
                         </div>
                         <div id="booking_car_caption" class="booking-caption" aria-live="polite"></div>
                     </div>
-                    <div class="booking-card">
+                    <div class="booking-card" data-reveal>
                         <h3>Sewa Mobil Sekarang</h3>
                         <form action="{{ route('pelanggan.sewa.quick') }}" method="GET">
                             <div class="field">
@@ -78,7 +78,7 @@
     <div class="stack-slot stack-slot--catalog">
         <section class="section stack-sheet stack-sheet--white">
             <div class="container">
-                <div class="section-title-center">
+                <div class="section-title-center" data-reveal>
                     <h2>Pilih Mobil Terbaik</h2>
                     <p>Armada tersedia yang siap menemani perjalanan Anda hari ini.</p>
                 </div>
@@ -120,6 +120,7 @@
                             @php $foto = $m->fotoInfo(); @endphp
                             <article
                                 class="car-card {{ $idx >= 8 ? 'is-hidden' : '' }}"
+                                data-reveal
                                 data-jenis="{{ strtolower($m->jenis) }}"
                                 data-default-visible="{{ $idx < 8 ? '1' : '0' }}"
                                 style="--reveal-delay: {{ ($idx % 4) * 65 }}ms;"
@@ -147,37 +148,64 @@
         </section>
     </div>
 
-    {{-- Slide 4: Tentang Kami / Keunggulan Kami --}}
+    <div class="stack-slot stack-slot--cabin">
+        <section class="section stack-sheet cabin-section" aria-labelledby="cabin-title">
+            <div class="container cabin-layout">
+                <div class="cabin-copy" data-reveal>
+                    <h2 id="cabin-title">Kalau kursinya dilipat, seluas apa bagasinya?</h2>
+                    <p>Lihat perubahan ruang bagasi saat sandaran kursi belakang dilipat.</p>
+                </div>
+                <figure class="cabin-compare" id="cabin-compare">
+                    <div class="cabin-images">
+                        <div class="cabin-frame cabin-before">
+                            <img src="{{ asset('assets/kabin/kursi-tegak.webp') }}" alt="Bagasi dengan sandaran kursi belakang tegak." width="1254" height="627" loading="lazy" decoding="async">
+                            <span aria-hidden="true">Sebelum</span>
+                        </div>
+                        <div class="cabin-frame cabin-after">
+                            <img src="{{ asset('assets/kabin/kursi-terlipat.webp') }}" alt="Sandaran kursi terlipat ke depan dan lantai bagasi memanjang." width="1254" height="627" loading="lazy" decoding="async">
+                            <span aria-hidden="true">Sesudah</span>
+                        </div>
+                        <span class="cabin-divider" aria-hidden="true"></span>
+                        <input id="cabin-slider" class="cabin-slider" type="range" min="0" max="100" value="50"
+                               aria-label="Bandingkan kursi belakang tegak dan terlipat" aria-describedby="cabin-caption" hidden>
+                    </div>
+                    <figcaption id="cabin-caption"><span class="cabin-hint">Geser untuk membandingkan. </span>Ilustrasi konfigurasi kabin.</figcaption>
+                </figure>
+            </div>
+        </section>
+    </div>
+
+    {{-- Tentang Kami / Keunggulan Kami --}}
     <div id="keunggulan" class="stack-slot stack-slot--about">
         <section class="section stack-sheet stack-sheet--cream">
             <div class="container">
-                <div class="section-title-center">
+                <div class="section-title-center" data-reveal>
                     <h2>Tentang Kami</h2>
                     <p>Layanan sewa mobil yang praktis, aman, dan dapat diandalkan.</p>
                 </div>
                 <div class="features-grid">
-                    <div class="feature-item">
+                    <div class="feature-item" data-reveal>
                         <div class="feature-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
                         </div>
                         <h3>Pemesanan Mudah</h3>
                         <p>Pilih armada dan tentukan tanggal sewa langsung secara online dalam beberapa langkah.</p>
                     </div>
-                    <div class="feature-item">
+                    <div class="feature-item" data-reveal>
                         <div class="feature-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
                         </div>
                         <h3>Armada Terawat</h3>
                         <p>Seluruh unit selalu melalui pemeriksaan rutin agar perjalanan Anda tetap tenang dan nyaman.</p>
                     </div>
-                    <div class="feature-item">
+                    <div class="feature-item" data-reveal>
                         <div class="feature-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
                         </div>
                         <h3>Harga Transparan</h3>
                         <p>Tarif harian jelas sejak awal tanpa biaya tersembunyi dengan rincian transaksi yang rapi.</p>
                     </div>
-                    <div class="feature-item">
+                    <div class="feature-item" data-reveal>
                         <div class="feature-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
                         </div>
@@ -280,16 +308,31 @@
         });
     }
 
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.documentElement.classList.add('js-reveal');
-        window.requestAnimationFrame(function () {
-            window.requestAnimationFrame(function () {
-                var heroEls = document.querySelectorAll('.stack-sheet--hero [data-reveal]');
-                for (var k = 0; k < heroEls.length; k++) {
-                    heroEls[k].classList.add('is-inview');
+    var compare = document.getElementById('cabin-compare');
+    var slider = document.getElementById('cabin-slider');
+    function updateComparison() {
+        compare.style.setProperty('--split', slider.value + '%');
+        slider.setAttribute('aria-valuetext', slider.value + '% kursi tegak, ' + (100 - slider.value) + '% kursi terlipat');
+    }
+    updateComparison();
+    slider.addEventListener('input', updateComparison);
+    compare.classList.add('is-interactive');
+    slider.hidden = false;
+
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var reveals = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-inview');
+                    reveals.unobserve(entry.target);
                 }
             });
+        }, { threshold: 0.08 });
+
+        stack.querySelectorAll('[data-reveal]').forEach(function (element) {
+            reveals.observe(element);
         });
+        document.documentElement.classList.add('js-reveal');
     }
 })();
 </script>
